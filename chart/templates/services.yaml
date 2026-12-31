@@ -1,0 +1,41 @@
+{{- range $name, $s := .Values.services }}
+---
+apiVersion: v1
+kind: Service
+metadata: { name: {{ $name }} }
+spec:
+  selector: { app: {{ $name }} }
+  ports: [{ name: http, port: {{ $s.port | default 8080 }}, targetPort: http }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: {{ $name }}, labels: { app: {{ $name }} } }
+spec:
+  replicas: {{ $s.replicas | default 1 }}
+  selector: { matchLabels: { app: {{ $name }} } }
+  template:
+    metadata: { labels: { app: {{ $name }} } }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: app
+          image: {{ required (printf "images.%s" $name) (index ($.Values.images | default dict) $name) }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            {{- range $k, $v := $s.env }}
+            - { name: {{ $k }}, value: {{ tpl $v $ | quote }} }
+            {{- end }}
+            {{- if $s.database }}
+            - { name: DB_HOST, value: postgres }
+            - { name: DB_PASSWORD, valueFrom: { secretKeyRef: { name: "{{ $.Values.application }}-db", key: {{ $s.database }} } } }
+            {{- end }}
+          resources: { requests: { cpu: 50m, memory: {{ $s.memory }} }, limits: { cpu: "1", memory: {{ $s.memory }} } }
+          startupProbe: { httpGet: { path: {{ $s.live }}, port: http }, periodSeconds: 3, failureThreshold: 40 }
+          livenessProbe: { httpGet: { path: {{ $s.live }}, port: http }, timeoutSeconds: 3 }
+          readinessProbe: { httpGet: { path: {{ $s.ready }}, port: http }, periodSeconds: 5, timeoutSeconds: 3 }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
+{{- end }}

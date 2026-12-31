@@ -1,0 +1,4 @@
+apiVersion: v2
+name: application
+description: Platform standard. Do not edit it in a configuration repository, the check compares it with the original.
+version: 1.0.0

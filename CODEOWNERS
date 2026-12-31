@@ -1,0 +1,6 @@
+# TEST and UAT need no owner, so the pipeline and the team stay fast. These files need the approval of an owner.
+/.github/ @kk447447
+/CODEOWNERS @kk447447
+/chart/ @kk447447
+platform.json @kk447447
+**/envs/prod/ @kk447447
