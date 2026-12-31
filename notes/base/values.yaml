@@ -1,0 +1,15 @@
+# The same in every environment. Differences belong to envs/<env>/values.yaml.
+application: notes
+services:
+  web:
+    memory: 128Mi
+    live: /healthz
+    ready: /healthz
+    env:
+      ENVIRONMENT: "{{ .Values.environment }}"
+      NOTES_URL: "http://notes-service:8080"
+  notes-service:
+    memory: 384Mi
+    live: /actuator/health/liveness
+    ready: /actuator/health/readiness
+    database: notes
